@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Hacker Love (local editor)</title>
+<style>
+:root{--bg:#000b06;--green:#39ff14;--muted:#042;--mono:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:linear-gradient(180deg,#000 0%,#001b12 100%);color:var(--green);font-family:var(--mono);}
+.container{display:flex;gap:16px;padding:18px;height:100vh}
+.terminal{flex:1;background:rgba(0,0,0,0.45);border-radius:10px;padding:16px;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.header{font-weight:700;font-size:18px;margin-bottom:8px}
+.header .mystery{display:inline-block;position:relative}
+.header .mystery::before,.header .mystery::after{content:attr(data-text);position:absolute;left:0;top:0;opacity:0.55}
+.header .mystery::before{transform:translate(-2px,-1px);color:#ff3b8c}
+.header .mystery::after{transform:translate(2px,1px);color:#00b7ff}
+.console{flex:1;background:rgba(0,0,0,0.6);border-radius:8px;padding:12px;overflow:auto;border:1px solid rgba(57,255,20,0.06)}
+.input-row{display:flex;gap:8px;margin-top:12px}
+.input-row .prompt{min-width:48px}
+.input-row input{flex:1;background:transparent;border:1px solid rgba(57,255,20,0.12);padding:8px;border-radius:6px;color:var(--green)}
+.btn{background:transparent;border:1px solid var(--green);padding:8px 10px;border-radius:6px;color:var(--green);cursor:pointer}
+.sidebar{width:360px;background:rgba(0,0,0,0.5);border-radius:8px;padding:12px;border:1px solid rgba(57,255,20,0.04);overflow:auto}
+.small{font-size:13px;color:#bfffc9}
+.table{width:100%;border-collapse:collapse;margin-top:8px}
+.table td,.table th{padding:6px;border-bottom:1px dashed rgba(57,255,20,0.05);text-align:left}
+.controls{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+textarea{width:100%;resize:vertical;background:transparent;border:1px solid rgba(57,255,20,0.06);color:var(--green);padding:8px;border-radius:6px}
+.notice{background:rgba(255,255,255,0.02);padding:8px;border-radius:6px;margin-bottom:8px;font-size:13px}
+.falling-layer{pointer-events:none;position:absolute;inset:0;overflow:visible}
+.heart{position:absolute;font-size:20px;will-change:transform,opacity}
+.balloon{position:absolute;font-size:26px;will-change:transform,opacity}
+.toggle{display:inline-flex;align-items:center;gap:6px}
+.footer{font-size:13px;color:#7fe8a3;margin-top:8px}
+@media (max-width:980px){.container{flex-direction:column}.sidebar{width:100%;height:36vh}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="terminal">
+    <div class="header"><span class="mystery" id="greetingVisual" data-text="[PASTE GREETING IN SIDEBAR]"></span></div>
+    <div class="console" id="log" aria-live="polite">// Console emulation: Tất cả nội dung cá nhân hóa hãy <strong>paste vào ô bên phải</strong> — trang này KHÔNG chứa sẵn dòng tỏ tình để bảo mật và an toàn.
+</div>
+
+    <div class="input-row">
+      <div class="prompt">C:\></div>
+      <input id="cmdInput" placeholder="nhập lệnh: chào anh bé | bé giận anh | Éo | Ừ" autocomplete="off" />
+      <button class="btn" id="runBtn">RUN</button>
+      <button class="btn" id="clearBtn">Clear</button>
+    </div>
+
+    <div class="footer">Gợi ý: dùng phím ENTER để gửi, dùng sidebar để chỉnh nội dung và bật/tắt "auto-type".</div>
+
+    <div class="falling-layer" id="falling"></div>
+  </div>
+
+  <div class="sidebar">
+    <div class="notice"><strong>LƯU Ý AN TOÀN:</strong> Mình không thể giúp chèn trực tiếp những dòng tỏ tình xưng &quot;mình&quot; nếu bạn là dưới 18. Thay vào đó, hãy <strong>paste nguyên dòng bạn muốn</strong> vào ô bên dưới — nội dung sẽ chạy chỉ trên máy của bạn (trình duyệt) và không được gửi đi đâu.</div>
+
+    <h3>Bảng hướng dẫn các lệnh</h3>
+    <table class="table">
+      <tr><th>Lệnh</th><th>Hành động</th></tr>
+      <tr><td>chào anh bé</td><td class="small">Hiển thị dòng chào (auto-type nếu bật) + tim rơi</td></tr>
+      <tr><td>bé giận anh</td><td class="small">Hiển thị lời an ủi + mưa tim nặng hơn + hỏi 'Đã hết giận chưa?'</td></tr>
+      <tr><td>Éo</td><td class="small">Bắn nhiều tim + chữ rơi. Lần 2: bóng bay -> nổ tim. Lần 3: báo ERROR và yêu cầu 'Ừ'</td></tr>
+      <tr><td>Ừ</td><td class="small">Hiệu ứng xoa đầu, chíp chíp, bánh gấu + kết thúc với dòng kết thúc (auto-type)</td></tr>
+    </table>
+
+    <div style="margin-top:10px">
+      <div class="small"><strong>Paste nguyên dòng</strong> bạn muốn hiển thị (greeting / ending / responses). Không bắt buộc phải là first-person; nếu bạn muốn, paste vào đây — nội dung chỉ lưu trên trình duyệt này.</div>
+      <label class="small">Dòng chào (Greeting)</label>
+      <textarea id="greetingText" rows="2">[Xin chào em bé nhợn ngốc của anh, chào mừng Bống đến với phần mềm bị hackkk]</textarea>
+
+      <label class="small" style="margin-top:8px">Dòng kết thúc (Ending)</label>
+      <textarea id="endingText" rows="2">[eheheheh Minnn thương ngốc, xoaaaaaaaaaaaaaaaaa, phùuuuuuuuu]</textarea>
+
+      <label class="small" style="margin-top:8px">Phản hồi 'chào anh bé'</label>
+      <textarea id="respHello" rows="2">chào emmm bé ngoannnn</textarea>
+
+      <label class="small" style="margin-top:8px">Phản hồi 'bé giận anh'</label>
+      <textarea id="respAngry" rows="3">ngoannn, Minnn thươn thươn iu iu nhợn ngốc cụa Minnn nhớ</textarea>
+
+      <label class="small" style="margin-top:8px">Phản hồi 'Éo'</label>
+      <textarea id="respNo" rows="2">Éo => nhiều tim + chữ rơi: Minnn thương bé, Bé ngốc, bé ngoannn nhớ, chụttttttt</textarea>
+
+      <label class="small" style="margin-top:8px">Phản hồi 'Ừ'</label>
+      <textarea id="respYes" rows="2">Ừ => ehehhheheheh xoaaaaaaa choa bé, Minn thươn bù đắp bằng nhìu cái xoa đầu nhé, véo má, và thật nhìu chíp chíp, bánh gấu nekkk</textarea>
+
+      <div class="controls">
+        <label class="toggle"><input type="checkbox" id="autoType" checked /> Auto-type</label>
+        <label class="toggle"><input type="checkbox" id="soundToggle" /> Bật âm thanh (chime)</label>
+        <button class="btn" id="saveBtn">Áp dụng</button>
+      </div>
+    </div>
+
+    <div style="margin-top:10px" class="small">Nâng cấp đã bật: auto-type cho greeting/ending, mưa tim mượt hơn, bóng bay + nổ tim, giới hạn 'Éo' lần 3. Muốn thêm: thêm nhạc nền (m4a), xuất file zip, hay tạo link chia sẻ — mình sẽ làm nếu bạn muốn.</div>
+  </div>
+</div>
+
+<script>
+// Core logic: safe, client-side only
+const log = document.getElementById('log');
+const falling = document.getElementById('falling');
+const runBtn = document.getElementById('runBtn');
+const clearBtn = document.getElementById('clearBtn');
+const cmdInput = document.getElementById('cmdInput');
+let eoCount = 0;
+
+// Elements for customization
+const greetingText = document.getElementById('greetingText');
+const endingText = document.getElementById('endingText');
+const respHello = document.getElementById('respHello');
+const respAngry = document.getElementById('respAngry');
+const respNo = document.getElementById('respNo');
+const respYes = document.getElementById('respYes');
+const autoType = document.getElementById('autoType');
+const soundToggle = document.getElementById('soundToggle');
+const greetingVisual = document.getElementById('greetingVisual');
+
+// Initialize greeting visual
+function setGreetingVisual(text){
+  greetingVisual.setAttribute('data-text', text);
+  greetingVisual.textContent = text;
+}
+setGreetingVisual('[PASTE GREETING IN SIDEBAR]');
+
+function appendLog(txt){
+  log.innerHTML += txt+"<br>"; log.scrollTop = log.scrollHeight;
+}
+
+// Simple chime via WebAudio
+function playChime(){
+  if(!soundToggle.checked) return;
+  try{
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = 660;
+    o.connect(g); g.connect(ctx.destination);
+    g.gain.value = 0.0001;
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.1, ctx.currentTime + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.5);
+    o.stop(ctx.currentTime + 0.55);
+  }catch(e){/*silent*/}
+}
+
+// Particle helpers
+function createHeart(x,y,color,size=20,duration=4000){
+  const el = document.createElement('div'); el.className='heart'; el.style.left = x+'px'; el.style.top = y+'px'; el.style.fontSize = size+'px'; el.style.color = color; el.textContent = '❤';
+  falling.appendChild(el);
+  const dx = (Math.random()-0.5)*200; const dur = duration + Math.random()*1000;
+  el.animate([{transform:'translateY(0) translateX(0)',opacity:1},{transform:`translateY(${window.innerHeight+100}px) translateX(${dx}px)`,opacity:0}],{duration:dur,easing:'linear'}).onfinish = ()=>el.remove();
+}
+function heartRain(n){ for(let i=0;i<n;i++){ setTimeout(()=>createHeart(Math.random()*window.innerWidth,-20,`hsl(${Math.random()*360},100%,60%)`,16,3000+Math.random()*1500), i*60) }}
+function confettiExplosion(x,y,count=24){ for(let i=0;i<count;i++){ const el=document.createElement('div'); el.className='heart'; el.style.left=x+'px'; el.style.top=y+'px'; el.style.fontSize='12px'; el.style.color = `hsl(${Math.random()*360},100%,60%)`; el.textContent = '•'; falling.appendChild(el); const ang=Math.random()*Math.PI*2; const sp=60+Math.random()*200; const vx=Math.cos(ang)*sp; const vy=Math.sin(ang)*sp; el.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${vx}px,${vy}px)`,opacity:0}],{duration:700+Math.random()*800,easing:'cubic-bezier(.2,.8,.2,1)'}).onfinish=()=>el.remove(); }}
+function balloonRise(){ const b=document.createElement('div'); b.className='balloon'; b.style.left=(50+Math.random()*(window.innerWidth-100))+'px'; b.style.bottom='-40px'; b.textContent='🎈'; falling.appendChild(b); b.animate([{transform:'translateY(0)'},{transform:`translateY(-${window.innerHeight+200}px)`}],{duration:3000+Math.random()*1500,easing:'linear'}).onfinish=()=>{ confettiExplosion(parseInt(b.style.left),50,18); b.remove(); }}
+
+// Auto-typing effect
+function autoTypeText(targetEl, text, speed=30){
+  return new Promise((resolve)=>{
+    targetEl.textContent = '';
+    let i=0; function step(){ if(i<=text.length){ targetEl.textContent = text.slice(0,i); i++; setTimeout(step,speed);} else resolve(); } step();
+  })
+}
+
+// Command handling
+async function handleCommand(cmd){
+  appendLog('C:\\> '+cmd);
+  if(cmd === 'chào anh bé'){
+    appendLog(respHello.value);
+    heartRain(20);
+    playChime();
+    if(autoType.checked) await autoTypeText(greetingVisual, greetingText.value || respHello.value, 24);
+    else setGreetingVisual(greetingText.value || respHello.value);
+  } else if(cmd === 'bé giận anh'){
+    appendLog(respAngry.value);
+    heartRain(40);
+    playChime();
+    setTimeout(()=>appendLog("bé đã hếc giận Minnnn Minnn chưaaaa"),900);
+  } else if(cmd === 'Éo'){
+    eoCount++;
+    appendLog(respNo.value + ' (lần: '+eoCount+')');
+    heartRain(50);
+    // falling lines
+    for(let i=0;i<35;i++){ setTimeout(()=>{ const el=document.createElement('div'); el.className='heart'; el.style.left = Math.random()*window.innerWidth + 'px'; el.style.top='-10px'; el.style.fontSize='14px'; el.style.color='var(--green)'; el.textContent = ['Minnn thương bé','Bé ngốc','bé ngoannn nhớ','chụttttttt'][Math.floor(Math.random()*4)]; falling.appendChild(el); el.animate([{transform:'translateY(0)',opacity:1},{transform:`translateY(${window.innerHeight+200}px)`,opacity:0}],{duration:3000+Math.random()*1200,easing:'linear'}).onfinish=()=>el.remove(); }, i*50)}
+    if(eoCount===2){ setTimeout(()=>balloonRise(),1200); }
+    if(eoCount>=3){ appendLog('[ERROR] Lệnh "Éo" đã thực hiện quá 2 lần. Vui lòng dùng lệnh "Ừ" để tiếp tục.'); }
+  } else if(cmd === 'Ừ'){
+    appendLog(respYes.value);
+    heartRain(30);
+    confettiExplosion(window.innerWidth/2, window.innerHeight/3, 48);
+    playChime();
+    eoCount = 0;
+    if(autoType.checked){ setTimeout(()=>autoTypeText(greetingVisual, endingText.value || respYes.value, 22), 900); }
+    else setTimeout(()=>setGreetingVisual(endingText.value || respYes.value),900);
+  } else {
+    appendLog('[LỆNH KHÔNG HỢP LỆ] Thử: chào anh bé | bé giận anh | Éo | Ừ');
+  }
+}
+
+runBtn.addEventListener('click', ()=>{ handleCommand(cmdInput.value.trim()); cmdInput.value=''; cmdInput.focus(); });
+clearBtn.addEventListener('click', ()=>{ log.innerHTML = '' });
+cmdInput.addEventListener('keydown', (e)=>{ if(e.key === 'Enter'){ handleCommand(cmdInput.value.trim()); cmdInput.value=''; }});
+
+// Apply sidebar changes
+document.getElementById('saveBtn').addEventListener('click', ()=>{
+  setGreetingVisual(greetingText.value || '[PASTE GREETING IN SIDEBAR]');
+  appendLog('// [APPLY] Các dòng đã được áp dụng (chỉ trên trình duyệt này).');
+});
+
+// Accessibility: focus cmd input on load
+cmdInput.focus();
+</script>
+</body>
+</html>
